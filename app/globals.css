@@ -3,24 +3,61 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --cizgi: #d4d4d8;
+  --soluk: #5b5b63;
+  --vurgu: #1d4ed8;
+  --hata: #b91c1c;
+  --basari: #15803d;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-cizgi: var(--cizgi);
+  --color-soluk: var(--soluk);
+  --color-vurgu: var(--vurgu);
+  --color-hata: var(--hata);
+  --color-basari: var(--basari);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --background: #0a0a0a;
     --foreground: #ededed;
+    --cizgi: #3f3f46;
+    --soluk: #a1a1aa;
+    --vurgu: #2563eb;
+    --hata: #f87171;
+    --basari: #4ade80;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, sans-serif;
+}
+
+@layer components {
+  .soluk { @apply text-soluk; }
+  .baglanti { @apply underline underline-offset-2; }
+  .rozet { @apply rounded border border-cizgi px-1.5 py-0.5 text-xs whitespace-nowrap; }
+  .form { @apply flex max-w-md flex-col items-start gap-3; }
+  .form-satir { @apply flex flex-wrap items-center gap-2; }
+  .form label { @apply flex w-full flex-col gap-1 text-sm; }
+  input, textarea, select {
+    @apply rounded border border-cizgi bg-background px-2 py-1.5 text-sm;
+  }
+  .dugme, .dugme-tehlikeli {
+    @apply cursor-pointer rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50;
+  }
+  .dugme { @apply bg-vurgu text-white; }
+  .dugme-tehlikeli { @apply border border-hata text-hata; }
+  .mesaj-hata { @apply text-sm text-hata; }
+  .mesaj-basari { @apply text-sm text-basari; }
+  .tablo { @apply w-full border-collapse text-left text-sm; }
+  .tablo th { @apply border-b border-cizgi py-2 pr-4 font-medium text-soluk; }
+  .tablo td { @apply border-b border-cizgi py-2 pr-4 align-top; }
 }

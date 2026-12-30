@@ -1,7 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 export async function createClient() {
+  // Supabase oturumun süresini Date.now() ile denetler; bu yüzden istemci
+  // yalnızca gerçek istek sırasında oluşturulmalı, ön yüklemede değil.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -18,8 +22,8 @@ export async function createClient() {
               cookieStore.set(name, value, options),
             );
           } catch {
-            // Server Component çerez yazamaz; oturum açma eklenince
-            // bu işi proxy.ts yapacak.
+            // Server Component çerez yazamaz;
+            // oturumu proxy.ts yeniler.
           }
         },
       },

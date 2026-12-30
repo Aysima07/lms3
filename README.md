@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ders Yönetim Sistemi
 
-## Getting Started
+WEB 203 Veritabanı Yönetim Sistemleri final projesi. Öğrenci, öğretmen ve
+yönetici rollerini içeren ders yönetim sistemi: Next.js arayüzü, Supabase
+(PostgreSQL, Auth, Storage, RLS) veritabanı.
 
-First, run the development server:
+## Kurulum
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. **Veritabanı:** Supabase > SQL Editor'da `supabase/kurulum.sql` dosyasının
+   tamamını çalıştırın. Beş uygulama tablosunu **içindeki verilerle birlikte
+   silip** yeniden oluşturur. Önceden kalan nesneleri görmek için önce salt
+   okunur `supabase/kontrol.sql` çalıştırılabilir.
+2. **E-posta doğrulama:** Authentication > Sign In / Providers > Email altında
+   "Confirm email" kapatılırsa hesap açan kişi hemen giriş yapar. Açık kalırsa
+   önce e-postadaki bağlantıya tıklanmalıdır.
+3. **Ortam değişkenleri:** `.env.example` dosyasını `.env.local` adıyla
+   kopyalayıp doldurun. Aynı iki değişkeni Vercel'de de tanımlayın.
+4. **Çalıştırma:** `npm install`, ardından `npm run dev`.
+5. **İlk yönetici:** Uygulamadan hesap açın, `supabase/ilk-yonetici.sql`
+   içindeki e-postayı değiştirip SQL Editor'da çalıştırın.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Veri modeli
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Tablo | Anahtarlar | Öne çıkan kısıtlar |
+| --- | --- | --- |
+| `kullanicilar` | PK `id` → `auth.users` | Rol üç değerden biri; varsayılan `ogrenci` |
+| `dersler` | PK `id`, FK `(ogretmen_id, ogretmen_rol)` → `kullanicilar (id, rol)` | Öğretmen zorunlu ve gerçekten öğretmen rolünde |
+| `kayitlar` | PK `(ogrenci_id, ders_id)` | Aynı derse tek kayıt |
+| `odevler` | PK `id`, FK `ders_id` | Başlık ve son teslim boş olamaz |
+| `teslimler` | PK `id`, UNIQUE `(odev_id, ogrenci_id)` | Tek teslim; puan boş başlar, 0–100 arası |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Tasarım kararları:
 
-## Learn More
+- **Öğretmen rolü yabancı anahtarla korunur.** `ogretmen_rol` her zaman
+  `'ogretmen'` olan üretilmiş bir sütundur. Dersi olan bir öğretmenin rolü,
+  dersleri başkasına atanmadan değiştirilemez.
+- **Silme davranışı:** Ödevi olan ders ve teslimi olan ödev silinemez
+  (`restrict`); puanlar korunur. Hesap silinince profil, kayıt ve teslimler de
+  silinir (`cascade`); dersi olan öğretmenin hesabı silinemez.
+- **Kayıt silinince teslim silinmez;** öğrenci teslimini ve puanını görmeye
+  devam eder.
 
-To learn more about Next.js, take a look at the following resources:
+## Erişim kuralları
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Yetkiler arayüzde değil veritabanında denetlenir:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `GRANT`: `anon` hiçbir tabloya erişemez. `authenticated` yalnızca gereken
+  sütunları yazabilir (ör. `teslimler` üzerinde yalnızca `puan` güncellenir).
+- RLS politikaları hangi satırların görülüp yazılacağını belirler.
+- Dosyalar `teslimler` adlı private bucket'ta `<öğrenci>/<ödev>/<dosya>`
+  yolunda durur; `storage.objects` politikalarıyla korunur ve kısa süreli
+  imzalı adresle açılır.
+- `odev_teslim_ogrencileri` fonksiyonu, kaydı silinmiş öğrencinin adını
+  yalnızca teslimin ait olduğu dersin öğretmenine ve yöneticiye verir.
