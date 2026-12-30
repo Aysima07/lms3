@@ -14,135 +14,132 @@ begin;
 -- 1) Örnek hesaplar. Şifreleri rastgeledir ve hiçbir yere yazılmaz; ".invalid"
 --    adresleri gerçek olamayacağı için bu hesaplarla giriş yapılamaz.
 -- ---------------------------------------------------------------------------
-create temp table ornek_kisi (id uuid, eposta text, ad text, soyad text, rol text)
-  on commit drop;
-insert into ornek_kisi values
-  ('0a000000-0000-4000-8000-000000000001', 'elif.demir@ornek.invalid',    'Elif',   'Demir',  'ogretmen'),
-  ('0a000000-0000-4000-8000-000000000002', 'murat.kaya@ornek.invalid',    'Murat',  'Kaya',   'ogretmen'),
-  ('0a000000-0000-4000-8000-000000000011', 'zeynep.arslan@ornek.invalid', 'Zeynep', 'Arslan', 'ogrenci'),
-  ('0a000000-0000-4000-8000-000000000012', 'can.yildiz@ornek.invalid',    'Can',    'Yıldız', 'ogrenci'),
-  ('0a000000-0000-4000-8000-000000000013', 'deniz.koc@ornek.invalid',     'Deniz',  'Koç',    'ogrenci');
-
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
   confirmation_token, recovery_token, email_change_token_new, email_change
 )
-select '00000000-0000-0000-0000-000000000000', id, 'authenticated', 'authenticated',
+select '00000000-0000-0000-0000-000000000000', id::uuid, 'authenticated', 'authenticated',
        eposta,
        extensions.crypt(gen_random_uuid()::text, extensions.gen_salt('bf')),
        now(), '{"provider":"email","providers":["email"]}',
        jsonb_build_object('ad', ad, 'soyad', soyad), now(), now(), '', '', '', ''
-from ornek_kisi
+from (values
+    ('0a000000-0000-4000-8000-000000000001', 'elif.demir@ornek.invalid',    'Elif',   'Demir',  'ogretmen'),
+    ('0a000000-0000-4000-8000-000000000002', 'murat.kaya@ornek.invalid',    'Murat',  'Kaya',   'ogretmen'),
+    ('0a000000-0000-4000-8000-000000000011', 'zeynep.arslan@ornek.invalid', 'Zeynep', 'Arslan', 'ogrenci'),
+    ('0a000000-0000-4000-8000-000000000012', 'can.yildiz@ornek.invalid',    'Can',    'Yıldız', 'ogrenci'),
+    ('0a000000-0000-4000-8000-000000000013', 'deniz.koc@ornek.invalid',     'Deniz',  'Koç',    'ogrenci')
+  ) as o (id, eposta, ad, soyad, rol)
 on conflict (id) do nothing;
 
 insert into auth.identities (
   provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
 )
 select id::text, id,
-       jsonb_build_object('sub', id::text, 'email', eposta, 'email_verified', true),
+       jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true),
        'email', now(), now(), now()
-from ornek_kisi
+from auth.users
+where email like '%@ornek.invalid'
 on conflict (provider_id, provider) do nothing;
 
--- Profilleri hesap tetikleyicisi açtı; burada yalnızca rolleri verilir.
-update public.kullanicilar k set rol = o.rol
-from ornek_kisi o
-where k.id = o.id and k.rol <> o.rol;
+-- Profilleri hesap tetikleyicisi öğrenci olarak açtı; ikisi öğretmen yapılır.
+update public.kullanicilar set rol = 'ogretmen'
+where id in ('0a000000-0000-4000-8000-000000000001',
+             '0a000000-0000-4000-8000-000000000002')
+  and rol <> 'ogretmen';
 
 -- ---------------------------------------------------------------------------
 -- 2) Dersler
 -- ---------------------------------------------------------------------------
-create temp table ornek_ders (kod text, ad text, aciklama text, ogretmen_id uuid, varsayilan boolean)
-  on commit drop;
-insert into ornek_ders values
-  ('vt',  'Veritabanı Yönetim Sistemleri',
-   'İlişkisel model, SQL, normalizasyon ve erişim denetimi. Dönem sonunda küçük bir veritabanı projesi yapılır.',
-   '0a000000-0000-4000-8000-000000000001', true),
-  ('web', 'Web Programlama',
-   'HTML, CSS ve JavaScript ile başlayıp sunucu tarafı uygulamalara uzanan uygulamalı ders.',
-   '0a000000-0000-4000-8000-000000000002', true),
-  ('alg', 'Algoritmalar ve Veri Yapıları',
-   'Karmaşıklık analizi, listeler, ağaçlar, sıralama ve arama algoritmaları.',
-   '0a000000-0000-4000-8000-000000000001', false),
-  ('ag',  'Bilgisayar Ağları',
-   'Katmanlı mimari, IP adresleme, TCP/UDP ve temel ağ güvenliği.',
-   '0a000000-0000-4000-8000-000000000002', false);
-
 insert into public.dersler (ad, aciklama, ogretmen_id)
-select o.ad, o.aciklama, o.ogretmen_id from ornek_ders o
+select o.ad, o.aciklama, o.ogretmen_id
+from (values
+    ('Veritabanı Yönetim Sistemleri',
+     'İlişkisel model, SQL, normalizasyon ve erişim denetimi. Dönem sonunda küçük bir veritabanı projesi yapılır.',
+     '0a000000-0000-4000-8000-000000000001'::uuid),
+    ('Web Programlama',
+     'HTML, CSS ve JavaScript ile başlayıp sunucu tarafı uygulamalara uzanan uygulamalı ders.',
+     '0a000000-0000-4000-8000-000000000002'::uuid),
+    ('Algoritmalar ve Veri Yapıları',
+     'Karmaşıklık analizi, listeler, ağaçlar, sıralama ve arama algoritmaları.',
+     '0a000000-0000-4000-8000-000000000001'::uuid),
+    ('Bilgisayar Ağları',
+     'Katmanlı mimari, IP adresleme, TCP/UDP ve temel ağ güvenliği.',
+     '0a000000-0000-4000-8000-000000000002'::uuid)
+  ) as o (ad, aciklama, ogretmen_id)
 where not exists (
   select 1 from public.dersler d where d.ad = o.ad and d.ogretmen_id = o.ogretmen_id);
 
-create temp table ders_no on commit drop as
-select o.kod, o.varsayilan, min(d.id) as id
-from ornek_ders o
-join public.dersler d on d.ad = o.ad and d.ogretmen_id = o.ogretmen_id
-group by o.kod, o.varsayilan;
-
 -- ---------------------------------------------------------------------------
--- 3) Ödevler (tarihler, dosyanın çalıştırıldığı güne göre)
+-- 3) Ödevler (tarihler, dosyanın çalıştırıldığı güne göre; saat 23.59)
 -- ---------------------------------------------------------------------------
-create temp table ornek_odev (kod text, baslik text, aciklama text, gun int) on commit drop;
-insert into ornek_odev values
-  ('vt',  'Kütüphane için ER diyagramı',
-   'Üye, kitap ve ödünç alma varlıklarını içeren bir ER diyagramı çizin. Anahtarları ve ilişkilerin türünü belirtin.', -5),
-  ('vt',  'SQL sorguları: JOIN ve GROUP BY',
-   'Derste kullanılan örnek tablolar üzerinde verilen on soruyu tek bir SQL dosyasında yanıtlayın.', 6),
-  ('vt',  'Üçüncü normal forma dönüştürme',
-   'Verilen sipariş tablosunu adım adım 3NF''ye dönüştürün ve her adımda giderilen bağımlılığı açıklayın.', 20),
-  ('web', 'Kişisel tanıtım sayfası',
-   'Yalnızca HTML ve CSS kullanarak telefonda da düzgün görünen tek sayfalık bir site hazırlayın.', 3),
-  ('web', 'Yapılacaklar listesi',
-   'JavaScript ile görev ekleme, tamamlama ve silme işlevleri olan bir liste geliştirin. GitHub bağlantısını gönderin.', 15),
-  ('alg', 'Sıralama algoritmalarının karşılaştırılması',
-   'Üç sıralama algoritmasını farklı boyutlarda verilerle çalıştırıp sürelerini grafikle karşılaştırın.', 10),
-  ('ag',  'Alt ağ hesaplama',
-   '192.168.10.0/24 ağını dört eşit alt ağa bölün; ağ, yayın ve kullanılabilir adresleri yazın.', 8);
-
 insert into public.odevler (ders_id, baslik, aciklama, son_teslim)
-select n.id, o.baslik, o.aciklama,
-       -- Türkiye saatiyle 23.59
+select d.id, o.baslik, o.aciklama,
        ((((now() at time zone 'Europe/Istanbul')::date + o.gun) + time '23:59')
          at time zone 'Europe/Istanbul')
-from ornek_odev o join ders_no n using (kod)
+from (values
+    ('Veritabanı Yönetim Sistemleri', 'Kütüphane için ER diyagramı',
+     'Üye, kitap ve ödünç alma varlıklarını içeren bir ER diyagramı çizin. Anahtarları ve ilişkilerin türünü belirtin.', -5),
+    ('Veritabanı Yönetim Sistemleri', 'SQL sorguları: JOIN ve GROUP BY',
+     'Derste kullanılan örnek tablolar üzerinde verilen on soruyu tek bir SQL dosyasında yanıtlayın.', 6),
+    ('Veritabanı Yönetim Sistemleri', 'Üçüncü normal forma dönüştürme',
+     'Verilen sipariş tablosunu adım adım 3NF''ye dönüştürün ve her adımda giderilen bağımlılığı açıklayın.', 20),
+    ('Web Programlama', 'Kişisel tanıtım sayfası',
+     'Yalnızca HTML ve CSS kullanarak telefonda da düzgün görünen tek sayfalık bir site hazırlayın.', 3),
+    ('Web Programlama', 'Yapılacaklar listesi',
+     'JavaScript ile görev ekleme, tamamlama ve silme işlevleri olan bir liste geliştirin. GitHub bağlantısını gönderin.', 15),
+    ('Algoritmalar ve Veri Yapıları', 'Sıralama algoritmalarının karşılaştırılması',
+     'Üç sıralama algoritmasını farklı boyutlarda verilerle çalıştırıp sürelerini grafikle karşılaştırın.', 10),
+    ('Bilgisayar Ağları', 'Alt ağ hesaplama',
+     '192.168.10.0/24 ağını dört eşit alt ağa bölün; ağ, yayın ve kullanılabilir adresleri yazın.', 8)
+  ) as o (ders, baslik, aciklama, gun)
+join public.dersler d on d.ad = o.ders
+join auth.users u on u.id = d.ogretmen_id and u.email like '%@ornek.invalid'
 where not exists (
-  select 1 from public.odevler x where x.ders_id = n.id and x.baslik = o.baslik);
+  select 1 from public.odevler x where x.ders_id = d.id and x.baslik = o.baslik);
 
 -- ---------------------------------------------------------------------------
 -- 4) Örnek öğrencilerin kayıtları, teslimleri ve puanları
 -- ---------------------------------------------------------------------------
+-- Deniz iki derse kayıtlı, diğerleri hepsine
 insert into public.kayitlar (ogrenci_id, ders_id)
-select k.id, n.id from ornek_kisi k cross join ders_no n
+select k.id, d.id
+from public.kullanicilar k
+join auth.users ku on ku.id = k.id and ku.email like '%@ornek.invalid'
+cross join public.dersler d
+join auth.users du on du.id = d.ogretmen_id and du.email like '%@ornek.invalid'
 where k.rol = 'ogrenci'
-  -- Deniz iki derse kayıtlı, diğerleri hepsine
-  and (k.ad <> 'Deniz' or n.varsayilan)
+  and (k.ad <> 'Deniz' or d.ad in ('Veritabanı Yönetim Sistemleri', 'Web Programlama'))
 on conflict do nothing;
 
-create temp table ornek_teslim (ad text, baslik text, icerik text, puan smallint, saat int)
-  on commit drop;
-insert into ornek_teslim values
-  ('Zeynep', 'Kütüphane için ER diyagramı', 'Üye ile kitap arasındaki çoka çok ilişkiyi ödünç tablosuyla çözdüm.', 92, 150),
-  ('Can',    'Kütüphane için ER diyagramı', 'https://example.com/can-er-diyagrami', 78, 130),
-  -- Son tarihten sonra: "Geç" olarak görünür, henüz puanlanmadı
-  ('Deniz',  'Kütüphane için ER diyagramı', 'Geciktiğim için özür dilerim. Diyagramda varlıkları ve anahtarları açıkladım.', null, 70),
-  ('Zeynep', 'Kişisel tanıtım sayfası', 'https://example.com/zeynep-tanitim', null, 20),
-  ('Can',    'Alt ağ hesaplama', '/26 maskesiyle dört alt ağ: .0, .64, .128 ve .192. Her birinde 62 kullanılabilir adres var.', 100, 30);
-
+-- Deniz'in ilk teslimi son tarihten sonradır: "Geç" görünür.
 insert into public.teslimler (odev_id, ogrenci_id, icerik, teslim_zamani)
-select x.id, k.id, t.icerik, now() - make_interval(hours => t.saat)
-from ornek_teslim t
-join ornek_kisi k on k.ad = t.ad
-join public.odevler x on x.baslik = t.baslik and x.ders_id in (select id from ders_no)
+select x.id, u.id, t.icerik, now() - make_interval(hours => t.saat)
+from (values
+    ('Zeynep', 'Kütüphane için ER diyagramı', 'Üye ile kitap arasındaki çoka çok ilişkiyi ödünç tablosuyla çözdüm.', 150),
+    ('Can',    'Kütüphane için ER diyagramı', 'https://example.com/can-er-diyagrami', 130),
+    ('Deniz',  'Kütüphane için ER diyagramı', 'Geciktiğim için özür dilerim. Diyagramda varlıkları ve anahtarları açıkladım.', 70),
+    ('Zeynep', 'Kişisel tanıtım sayfası', 'https://example.com/zeynep-tanitim', 20),
+    ('Can',    'Alt ağ hesaplama', '/26 maskesiyle dört alt ağ: .0, .64, .128 ve .192. Her birinde 62 kullanılabilir adres var.', 30)
+  ) as t (ad, baslik, icerik, saat)
+join auth.users u on u.email like '%@ornek.invalid' and u.raw_user_meta_data ->> 'ad' = t.ad
+join public.odevler x on x.baslik = t.baslik
+join public.dersler d on d.id = x.ders_id
+join auth.users du on du.id = d.ogretmen_id and du.email like '%@ornek.invalid'
 on conflict (odev_id, ogrenci_id) do nothing;
 
 -- Teslim puansız başlar (tetikleyici); puan ayrıca verilir.
 update public.teslimler s set puan = t.puan
-from ornek_teslim t
-join ornek_kisi k on k.ad = t.ad
-join public.odevler x on x.baslik = t.baslik and x.ders_id in (select id from ders_no)
-where s.odev_id = x.id and s.ogrenci_id = k.id
-  and s.puan is null and t.puan is not null;
+from (values
+    ('Zeynep', 'Kütüphane için ER diyagramı', 92),
+    ('Can',    'Kütüphane için ER diyagramı', 78),
+    ('Can',    'Alt ağ hesaplama', 100)
+  ) as t (ad, baslik, puan),
+  auth.users u, public.odevler x
+where u.email like '%@ornek.invalid' and u.raw_user_meta_data ->> 'ad' = t.ad
+  and x.baslik = t.baslik and s.odev_id = x.id and s.ogrenci_id = u.id
+  and s.puan is null;
 
 -- ---------------------------------------------------------------------------
 -- 5) Yeni öğrenci hesapları iki örnek derse kendiliğinden kaydolur
@@ -151,7 +148,10 @@ create table if not exists private.baslangic_dersleri (
   ders_id bigint primary key references public.dersler (id) on delete cascade
 );
 insert into private.baslangic_dersleri
-select id from ders_no where varsayilan
+select id from public.dersler
+where (ad, ogretmen_id) in (
+  ('Veritabanı Yönetim Sistemleri', '0a000000-0000-4000-8000-000000000001'::uuid),
+  ('Web Programlama',               '0a000000-0000-4000-8000-000000000002'::uuid))
 on conflict do nothing;
 
 create or replace function private.ornek_derslere_kaydet() returns trigger
@@ -181,8 +181,12 @@ on conflict do nothing;
 
 commit;
 
-select (select count(*) from public.kullanicilar) as kullanici,
-       (select count(*) from public.dersler)      as ders,
-       (select count(*) from public.kayitlar)     as kayit,
-       (select count(*) from public.odevler)      as odev,
-       (select count(*) from public.teslimler)    as teslim;
+-- Başarılıysa: ornek_ders = 4, ornek_odev = 7, ornek_teslim = 5
+select 'ÖRNEK VERİ EKLENDİ' as sonuc,
+       (select count(*) from public.dersler d join auth.users u on u.id = d.ogretmen_id
+         where u.email like '%@ornek.invalid') as ornek_ders,
+       (select count(*) from public.odevler o join public.dersler d on d.id = o.ders_id
+         join auth.users u on u.id = d.ogretmen_id
+         where u.email like '%@ornek.invalid') as ornek_odev,
+       (select count(*) from public.teslimler t join auth.users u on u.id = t.ogrenci_id
+         where u.email like '%@ornek.invalid') as ornek_teslim;
