@@ -11,7 +11,8 @@ yönetici rollerini içeren ders yönetim sistemi: Next.js arayüzü, Supabase
    silip** yeniden oluşturur. Önceden kalan nesneleri görmek için önce salt
    okunur `supabase/kontrol.sql` çalıştırılabilir.
    Ardından `supabase/materyaller.sql` dosyasını çalıştırın (haftalık ders
-   materyalleri; veri silmez).
+   materyalleri; veri silmez). İsteğe bağlı `supabase/ornek-veri.sql` örnek
+   dersleri ekler ve yeni öğrencileri iki örnek derse kendiliğinden kaydeder.
 2. **E-posta doğrulama:** Authentication > Sign In / Providers > Email altında
    "Confirm email" kapatılırsa hesap açan kişi hemen giriş yapar. Açık kalırsa
    önce e-postadaki bağlantıya tıklanmalıdır.
