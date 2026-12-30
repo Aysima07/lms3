@@ -57,45 +57,49 @@ async function OdevDetayi({ params }: { params: Promise<{ id: string }> }) {
           {odev.ders.ad}
         </Link>
       </p>
-      <h1 className="mt-1 text-2xl font-bold">{odev.baslik}</h1>
+      <h1 className="mt-1">{odev.baslik}</h1>
       <p className="soluk mt-1">Son teslim: {tarih(odev.son_teslim)}</p>
       {odev.aciklama && (
-        <p className="mt-3 whitespace-pre-wrap">{odev.aciklama}</p>
+        <p className="mt-4 max-w-prose whitespace-pre-wrap">{odev.aciklama}</p>
       )}
-
-      {kullanici.rol === "ogrenci" ? (
-        <Bolum baslik="Teslimim">
-          {teslimler[0] ? (
-            <>
-              <TeslimIcerigi
-                id={teslimler[0].id}
-                icerik={teslimler[0].icerik}
-                dosyaYolu={teslimler[0].dosya_yolu}
-              />
-              <p className="soluk mt-3">
-                <TeslimZamani teslim={teslimler[0]} sonTeslim={odev.son_teslim} />
-              </p>
-              <p className="mt-1 font-medium">
-                Puan: {teslimler[0].puan ?? "henüz verilmedi"}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="soluk mb-3 text-sm">
-                Her ödeve bir kez teslim yapılır. Son tarihten sonra yapılan
-                teslim kabul edilir ve &quot;Geç&quot; olarak işaretlenir.
-              </p>
-              <TeslimFormu odevId={odev.id} ogrenciId={kullanici.id} />
-            </>
-          )}
-        </Bolum>
-      ) : (
-        <Teslimler
-          odev={odev}
-          teslimler={teslimler}
-          puanlayabilir={odev.ders.ogretmen_id === kullanici.id}
-        />
-      )}
+      <div className="mt-8">
+        {kullanici.rol === "ogrenci" ? (
+          <Bolum baslik="Teslimim">
+            {teslimler[0] ? (
+              <>
+                <TeslimIcerigi
+                  id={teslimler[0].id}
+                  icerik={teslimler[0].icerik}
+                  dosyaYolu={teslimler[0].dosya_yolu}
+                />
+                <p className="soluk mt-3">
+                  <TeslimZamani
+                    teslim={teslimler[0]}
+                    sonTeslim={odev.son_teslim}
+                  />
+                </p>
+                <p className="mt-3 text-lg font-semibold">
+                  Puan: {teslimler[0].puan ?? "henüz verilmedi"}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="soluk mb-3 text-sm">
+                  Her ödeve bir kez teslim yapılır. Son tarihten sonra yapılan
+                  teslim kabul edilir ve &quot;Geç&quot; olarak işaretlenir.
+                </p>
+                <TeslimFormu odevId={odev.id} ogrenciId={kullanici.id} />
+              </>
+            )}
+          </Bolum>
+        ) : (
+          <Teslimler
+            odev={odev}
+            teslimler={teslimler}
+            puanlayabilir={odev.ders.ogretmen_id === kullanici.id}
+          />
+        )}
+      </div>
     </>
   );
 }
@@ -110,7 +114,9 @@ function TeslimZamani({
   return (
     <>
       {tarih(teslim.teslim_zamani)}{" "}
-      {gecMi(teslim.teslim_zamani, sonTeslim) && <span className="rozet">Geç</span>}
+      {gecMi(teslim.teslim_zamani, sonTeslim) && (
+        <span className="etiket etiket-uyari">Geç</span>
+      )}
     </>
   );
 }
@@ -133,7 +139,11 @@ async function Teslimler({
   );
 
   return (
-    <Bolum baslik="Teslimler">
+    <Bolum
+      baslik="Teslimler"
+      ek={<span className="etiket etiket-notr">{teslimler.length}</span>}
+      dolu
+    >
       <Tablo
         sutunlar={["Öğrenci", "Teslim", "Zaman", "Puan"]}
         bos="Henüz teslim yok."
@@ -142,14 +152,22 @@ async function Teslimler({
           <tr key={t.id}>
             <td>{adSoyad(ogrenciler.get(t.ogrenci_id))}</td>
             <td>
-              <TeslimIcerigi id={t.id} icerik={t.icerik} dosyaYolu={t.dosya_yolu} />
+              <TeslimIcerigi
+                id={t.id}
+                icerik={t.icerik}
+                dosyaYolu={t.dosya_yolu}
+              />
             </td>
             <td>
               <TeslimZamani teslim={t} sonTeslim={odev.son_teslim} />
             </td>
             <td>
               {puanlayabilir ? (
-                <EylemFormu eylem={puanVer} dugme="Kaydet" className="form-satir">
+                <EylemFormu
+                  eylem={puanVer}
+                  dugme="Kaydet"
+                  className="form-satir"
+                >
                   <input type="hidden" name="teslim_id" value={t.id} />
                   <input
                     name="puan"

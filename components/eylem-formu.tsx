@@ -3,6 +3,12 @@
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { Sonuc } from "@/lib/tipler";
 
+const DUGMELER = {
+  ana: "dugme",
+  ikincil: "dugme-ikincil",
+  tehlikeli: "dugme-tehlikeli",
+};
+
 export function SonucMesaji({ sonuc }: { sonuc: Sonuc }) {
   if (!sonuc) return null;
   return (
@@ -22,7 +28,7 @@ export function EylemFormu({
   className = "form",
   temizle = false,
   onay,
-  tehlikeli = false,
+  tur = "ana",
 }: {
   eylem: (onceki: Sonuc, form: FormData) => Promise<Sonuc>;
   dugme: string;
@@ -32,7 +38,7 @@ export function EylemFormu({
   temizle?: boolean;
   /** Göndermeden önce sorulacak soru */
   onay?: string;
-  tehlikeli?: boolean;
+  tur?: keyof typeof DUGMELER;
 }) {
   const [sonuc, gonder, bekliyor] = useActionState(eylem, null);
   const form = useRef<HTMLFormElement>(null);
@@ -56,11 +62,7 @@ export function EylemFormu({
       className={className}
     >
       {children}
-      <button
-        type="submit"
-        disabled={bekliyor}
-        className={tehlikeli ? "dugme-tehlikeli" : "dugme"}
-      >
+      <button type="submit" disabled={bekliyor} className={DUGMELER[tur]}>
         {bekliyor ? "Bekleyin…" : dugme}
       </button>
       <SonucMesaji sonuc={sonuc} />

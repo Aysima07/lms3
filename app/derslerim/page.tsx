@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { Bolum, Sayfa, Tablo } from "@/components/sayfa";
-import { adSoyad, tarih } from "@/lib/bicim";
+import {
+  DersIzgarasi,
+  DersKarti,
+  type DersOzeti,
+} from "@/components/ders-karti";
+import { Bolum, Bos, Sayfa, Tablo } from "@/components/sayfa";
+import { tarih } from "@/lib/bicim";
 import { kullaniciGerekli } from "@/lib/oturum";
 import { satirlar } from "@/lib/sorgu";
 import { createClient } from "@/lib/supabase/server";
-import type { Kisi } from "@/lib/tipler";
 
-type Ders = { id: number; ad: string; ogretmen: Kisi | null };
 type Odev = {
   id: number;
   baslik: string;
@@ -16,15 +19,15 @@ type Odev = {
 };
 
 const DERS_SUTUNLARI =
-  "id, ad, ogretmen:kullanicilar!dersler_ogretmen_fk(ad, soyad)";
+  "id, ad, aciklama, ogretmen:kullanicilar!dersler_ogretmen_fk(ad, soyad)";
 
 async function Derslerim() {
   const kullanici = await kullaniciGerekli("ogrenci", "ogretmen");
   const supabase = await createClient();
 
-  let dersler: Ders[];
+  let dersler: DersOzeti[];
   if (kullanici.rol === "ogretmen") {
-    dersler = satirlar<Ders>(
+    dersler = satirlar<DersOzeti>(
       await supabase
         .from("dersler")
         .select(DERS_SUTUNLARI)
@@ -32,7 +35,7 @@ async function Derslerim() {
         .order("ad"),
     );
   } else {
-    dersler = satirlar<{ ders: Ders }>(
+    dersler = satirlar<{ ders: DersOzeti }>(
       await supabase
         .from("kayitlar")
         .select(`ders:dersler!kayitlar_ders_fk(${DERS_SUTUNLARI})`)
@@ -44,7 +47,9 @@ async function Derslerim() {
   const odevler = satirlar<Odev>(
     await supabase
       .from("odevler")
-      .select("id, baslik, son_teslim, ders_id, ders:dersler!odevler_ders_fk(ad)")
+      .select(
+        "id, baslik, son_teslim, ders_id, ders:dersler!odevler_ders_fk(ad)",
+      )
       .in(
         "ders_id",
         dersler.map((d) => d.id),
@@ -54,41 +59,39 @@ async function Derslerim() {
 
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold">Derslerim</h1>
-      <Tablo
-        sutunlar={["Ders", "Öğretmen"]}
-        bos={
-          kullanici.rol === "ogretmen"
-            ? "Size atanmış ders yok. Dersler sayfasından ders açabilirsiniz."
-            : "Kayıtlı olduğunuz ders yok. Dersler sayfasından kaydolabilirsiniz."
-        }
-      >
-        {dersler.map((d) => (
-          <tr key={d.id}>
-            <td>
-              <Link href={`/dersler/${d.id}`} className="baglanti">
-                {d.ad}
-              </Link>
-            </td>
-            <td>{adSoyad(d.ogretmen)}</td>
-          </tr>
-        ))}
-      </Tablo>
-      <Bolum baslik="Bu derslerin ödevleri">
-        <Tablo sutunlar={["Ödev", "Ders", "Son teslim"]} bos="Ödev yok.">
-          {odevler.map((o) => (
-            <tr key={o.id}>
-              <td>
-                <Link href={`/odevler/${o.id}`} className="baglanti">
-                  {o.baslik}
-                </Link>
-              </td>
-              <td>{o.ders.ad}</td>
-              <td>{tarih(o.son_teslim)}</td>
-            </tr>
+      <h1 className="mb-6">Derslerim</h1>
+      {dersler.length === 0 ? (
+        <div className="kart">
+          <Bos>
+            {kullanici.rol === "ogretmen"
+              ? "Size atanmış ders yok. Dersler sayfasından ders açabilirsiniz."
+              : "Kayıtlı olduğunuz ders yok. Dersler sayfasından kaydolabilirsiniz."}
+          </Bos>
+        </div>
+      ) : (
+        <DersIzgarasi>
+          {dersler.map((d) => (
+            <DersKarti key={d.id} ders={d} />
           ))}
-        </Tablo>
-      </Bolum>
+        </DersIzgarasi>
+      )}
+      <div className="mt-8">
+        <Bolum baslik="Bu derslerin ödevleri" dolu>
+          <Tablo sutunlar={["Ödev", "Ders", "Son teslim"]} bos="Ödev yok.">
+            {odevler.map((o) => (
+              <tr key={o.id}>
+                <td>
+                  <Link href={`/odevler/${o.id}`} className="baglanti">
+                    {o.baslik}
+                  </Link>
+                </td>
+                <td>{o.ders.ad}</td>
+                <td>{tarih(o.son_teslim)}</td>
+              </tr>
+            ))}
+          </Tablo>
+        </Bolum>
+      </div>
     </>
   );
 }

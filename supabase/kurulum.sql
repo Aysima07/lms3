@@ -4,7 +4,8 @@
 --
 -- DİKKAT: Aşağıdaki beş uygulama tablosunu İÇİNDEKİ VERİLERLE BİRLİKTE siler
 -- ve yeniden oluşturur. Auth hesapları ve Storage dosyaları silinmez; mevcut
--- hesaplara öğrenci rolüyle yeni profil açılır.
+-- hesaplara öğrenci rolüyle yeni profil açılır. Haftalık materyal tablosu da
+-- silinir; ardından materyaller.sql dosyasını yeniden çalıştırın.
 -- ============================================================================
 
 begin;
@@ -18,8 +19,14 @@ drop policy if exists "teslim dosyasi: ogrenci yukler" on storage.objects;
 drop policy if exists "teslim dosyasi: ogrenci gorur"  on storage.objects;
 drop policy if exists "teslim dosyasi: ogretmen gorur" on storage.objects;
 drop policy if exists "teslim dosyasi: yonetici gorur" on storage.objects;
+drop policy if exists "materyal dosyasi: ogretmen yukler" on storage.objects;
+drop policy if exists "materyal dosyasi: ogretmen gorur" on storage.objects;
+drop policy if exists "materyal dosyasi: ogretmen siler" on storage.objects;
+drop policy if exists "materyal dosyasi: ogrenci gorur" on storage.objects;
+drop policy if exists "materyal dosyasi: yonetici gorur" on storage.objects;
 
 -- cascade: tablolara bağlı politika, tetikleyici ve yabancı anahtarlar da silinir
+drop table if exists public.ders_materyalleri cascade;
 drop table if exists public.teslimler    cascade;
 drop table if exists public.odevler      cascade;
 drop table if exists public.kayitlar     cascade;

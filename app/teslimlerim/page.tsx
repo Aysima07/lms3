@@ -12,7 +12,12 @@ type Teslim = {
   dosya_yolu: string | null;
   puan: number | null;
   teslim_zamani: string;
-  odev: { id: number; baslik: string; son_teslim: string; ders: { ad: string } };
+  odev: {
+    id: number;
+    baslik: string;
+    son_teslim: string;
+    ders: { ad: string };
+  };
 };
 
 async function Teslimlerim() {
@@ -30,32 +35,46 @@ async function Teslimlerim() {
 
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold">Teslimlerim</h1>
-      <Tablo
-        sutunlar={["Ödev", "Ders", "Teslim", "Zaman", "Puan"]}
-        bos="Henüz teslim yapmadınız."
-      >
-        {teslimler.map((t) => (
-          <tr key={t.id}>
-            <td>
-              <Link href={`/odevler/${t.odev.id}`} className="baglanti">
-                {t.odev.baslik}
-              </Link>
-            </td>
-            <td>{t.odev.ders.ad}</td>
-            <td>
-              <TeslimIcerigi id={t.id} icerik={t.icerik} dosyaYolu={t.dosya_yolu} />
-            </td>
-            <td>
-              {tarih(t.teslim_zamani)}{" "}
-              {gecMi(t.teslim_zamani, t.odev.son_teslim) && (
-                <span className="rozet">Geç</span>
-              )}
-            </td>
-            <td>{t.puan ?? "—"}</td>
-          </tr>
-        ))}
-      </Tablo>
+      <h1 className="mb-6">Teslimlerim</h1>
+      <div className="kart overflow-hidden">
+        <Tablo
+          sutunlar={["Ödev", "Ders", "Teslim", "Zaman", "Puan"]}
+          bos="Henüz teslim yapmadınız."
+        >
+          {teslimler.map((t) => (
+            <tr key={t.id}>
+              <td>
+                <Link href={`/odevler/${t.odev.id}`} className="baglanti">
+                  {t.odev.baslik}
+                </Link>
+              </td>
+              <td>{t.odev.ders.ad}</td>
+              <td>
+                <TeslimIcerigi
+                  id={t.id}
+                  icerik={t.icerik}
+                  dosyaYolu={t.dosya_yolu}
+                />
+              </td>
+              <td>
+                {tarih(t.teslim_zamani)}{" "}
+                {gecMi(t.teslim_zamani, t.odev.son_teslim) && (
+                  <span className="etiket etiket-uyari">Geç</span>
+                )}
+              </td>
+              <td>
+                {t.puan === null ? (
+                  <span className="etiket etiket-notr">Bekliyor</span>
+                ) : (
+                  <span className="text-lg font-bold tabular-nums">
+                    {t.puan}
+                  </span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </Tablo>
+      </div>
     </>
   );
 }

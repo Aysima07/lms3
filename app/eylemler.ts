@@ -51,7 +51,9 @@ export async function hesapAc(_: Sonuc, form: FormData): Promise<Sonuc> {
     if (error.code === "email_address_invalid")
       return hata("E-posta adresi geçerli değil.");
     if (error.code === "over_email_send_rate_limit")
-      return hata("Çok fazla doğrulama e-postası istendi; sonra tekrar deneyin.");
+      return hata(
+        "Çok fazla doğrulama e-postası istendi; sonra tekrar deneyin.",
+      );
     return hata(`Hesap açılamadı: ${error.message}`);
   }
   if (!data.session)
@@ -123,7 +125,9 @@ export async function dersAc(_: Sonuc, form: FormData): Promise<Sonuc> {
     .from("dersler")
     .insert({ ad, aciklama: metin(form, "aciklama"), ogretmen_id });
   if (error)
-    return acikla(error, { "23503": "Seçilen kullanıcı öğretmen rolünde değil." });
+    return acikla(error, {
+      "23503": "Seçilen kullanıcı öğretmen rolünde değil.",
+    });
   return basari("Ders açıldı.");
 }
 
@@ -149,8 +153,11 @@ export async function ogretmenAta(_: Sonuc, form: FormData): Promise<Sonuc> {
     .eq("id", metin(form, "ders_id"))
     .select("id");
   if (error)
-    return acikla(error, { "23503": "Seçilen kullanıcı öğretmen rolünde değil." });
-  if (data.length === 0) return hata("Öğretmeni yalnızca yönetici değiştirebilir.");
+    return acikla(error, {
+      "23503": "Seçilen kullanıcı öğretmen rolünde değil.",
+    });
+  if (data.length === 0)
+    return hata("Öğretmeni yalnızca yönetici değiştirebilir.");
   return basari("Dersin öğretmeni değiştirildi.");
 }
 
@@ -191,7 +198,8 @@ export async function kayitSil(_: Sonuc, form: FormData): Promise<Sonuc> {
     .eq("ders_id", metin(form, "ders_id"))
     .select("ders_id");
   if (error) return acikla(error);
-  if (data.length === 0) return hata("Kayıt bulunamadı veya silme yetkiniz yok.");
+  if (data.length === 0)
+    return hata("Kayıt bulunamadı veya silme yetkiniz yok.");
   return basari("Ders kaydı silindi.");
 }
 
@@ -234,7 +242,8 @@ export async function teslimEt(
   if (error)
     return acikla(error, {
       "23505": "Teslim reddedildi: bu ödevi zaten teslim ettiniz.",
-      "42501": "Yalnızca kayıtlı olduğunuz derslerin ödevlerine teslim yapabilirsiniz.",
+      "42501":
+        "Yalnızca kayıtlı olduğunuz derslerin ödevlerine teslim yapabilirsiniz.",
     });
   return basari("Ödev teslim edildi.");
 }
@@ -253,4 +262,43 @@ export async function puanVer(_: Sonuc, form: FormData): Promise<Sonuc> {
   if (error) return acikla(error);
   if (data.length === 0) return hata("Bu teslimi puanlama yetkiniz yok.");
   return basari("Puan kaydedildi.");
+}
+
+// --- Haftalık materyaller --------------------------------------------------
+
+/** Dosya, tarayıcıdan doğrudan Storage'a yüklendikten sonra çağrılır. */
+export async function materyalEkle(
+  dersId: number,
+  hafta: number,
+  baslik: string,
+  dosyaYolu: string,
+): Promise<Sonuc> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("ders_materyalleri")
+    .insert({ ders_id: dersId, hafta, baslik, dosya_yolu: dosyaYolu });
+  if (error)
+    return acikla(error, {
+      "42501": "Yalnızca kendi derslerinize materyal ekleyebilirsiniz.",
+    });
+  return basari(`${hafta}. haftaya eklendi.`);
+}
+
+export async function materyalSil(_: Sonuc, form: FormData): Promise<Sonuc> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("ders_materyalleri")
+    .delete()
+    .eq("id", metin(form, "id"))
+    .select("dosya_yolu");
+  if (error) return acikla(error);
+  if (data.length === 0) return hata("Bu materyali silme yetkiniz yok.");
+
+  const { error: dosyaHatasi } = await supabase.storage
+    .from("materyaller")
+    .remove([data[0].dosya_yolu]);
+  // Satır silindiği için dosyaya artık öğrenci erişemez; yalnızca kaydı tut.
+  if (dosyaHatasi)
+    console.error("Materyal dosyası silinemedi:", dosyaHatasi.message);
+  return basari("Materyal silindi.");
 }

@@ -1,3 +1,5 @@
+import { dosyaAdi } from "@/lib/dosya-adi";
+
 /** Teslim metni (yalnızca bağlantıysa tıklanabilir) ve varsa dosyası. */
 export function TeslimIcerigi({
   id,
@@ -10,8 +12,8 @@ export function TeslimIcerigi({
 }) {
   const baglanti = /^https?:\/\/\S+$/i.test(icerik);
   return (
-    <>
-      <p className="break-words whitespace-pre-wrap">
+    <div className="max-w-prose space-y-1.5">
+      <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
         {baglanti ? (
           <a
             href={icerik}
@@ -30,11 +32,12 @@ export function TeslimIcerigi({
           href={`/teslimler/${id}/dosya`}
           target="_blank"
           rel="noopener"
+          title={dosyaAdi(dosyaYolu)}
           className="baglanti"
         >
           Dosyayı aç
         </a>
       )}
-    </>
+    </div>
   );
 }

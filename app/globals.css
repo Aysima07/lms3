@@ -1,63 +1,113 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --cizgi: #d4d4d8;
-  --soluk: #5b5b63;
-  --vurgu: #1d4ed8;
-  --hata: #b91c1c;
-  --basari: #15803d;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-cizgi: var(--cizgi);
-  --color-soluk: var(--soluk);
-  --color-vurgu: var(--vurgu);
-  --color-hata: var(--hata);
-  --color-basari: var(--basari);
-  --font-sans: var(--font-geist-sans);
+  --zemin: #f1f4f9;
+  --yuzey: #ffffff;
+  --yazi: #16203a;
+  --soluk: #58627a;
+  --cizgi: #dbe1ec;
+  --ust: #16203a;
+  --vurgu: #2446b8;
+  --vurgu-zemin: #e7ecfb;
+  --hata: #b42318;
+  --hata-zemin: #fdecea;
+  --basari: #17693f;
+  --basari-zemin: #e3f4ea;
+  --uyari: #8a4b08;
+  --uyari-zemin: #fdf0da;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --cizgi: #3f3f46;
-    --soluk: #a1a1aa;
-    --vurgu: #2563eb;
-    --hata: #f87171;
-    --basari: #4ade80;
+    --zemin: #0e1424;
+    --yuzey: #182036;
+    --yazi: #e8ecf6;
+    --soluk: #a3adc4;
+    --cizgi: #2d3853;
+    --ust: #0a0f1c;
+    --vurgu: #8ea8ff;
+    --vurgu-zemin: #24315a;
+    --hata: #ff9c92;
+    --hata-zemin: #43201f;
+    --basari: #7fd8a5;
+    --basari-zemin: #17392a;
+    --uyari: #f5c06f;
+    --uyari-zemin: #40300f;
   }
 }
 
+@theme inline {
+  --color-zemin: var(--zemin);
+  --color-yuzey: var(--yuzey);
+  --color-yazi: var(--yazi);
+  --color-soluk: var(--soluk);
+  --color-cizgi: var(--cizgi);
+  --color-ust: var(--ust);
+  --color-vurgu: var(--vurgu);
+  --color-vurgu-zemin: var(--vurgu-zemin);
+  --color-hata: var(--hata);
+  --color-hata-zemin: var(--hata-zemin);
+  --color-basari: var(--basari);
+  --color-basari-zemin: var(--basari-zemin);
+  --color-uyari: var(--uyari);
+  --color-uyari-zemin: var(--uyari-zemin);
+  --font-sans: var(--font-geist-sans);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--zemin);
+  color: var(--yazi);
   font-family: var(--font-sans), Arial, sans-serif;
+}
+
+@layer base {
+  :focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+  h1 { @apply text-2xl font-bold tracking-tight text-balance sm:text-3xl; }
 }
 
 @layer components {
   .soluk { @apply text-soluk; }
-  .baglanti { @apply underline underline-offset-2; }
-  .rozet { @apply rounded border border-cizgi px-1.5 py-0.5 text-xs whitespace-nowrap; }
-  .form { @apply flex max-w-md flex-col items-start gap-3; }
+  .baglanti { @apply font-medium text-vurgu underline-offset-4 hover:underline; }
+  .kart { @apply rounded-xl border border-cizgi bg-yuzey; }
+
+  .etiket { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap; }
+  .etiket-notr { @apply bg-zemin text-soluk; }
+  .etiket-vurgu { @apply bg-vurgu-zemin text-vurgu; }
+  .etiket-basari { @apply bg-basari-zemin text-basari; }
+  .etiket-uyari { @apply bg-uyari-zemin text-uyari; }
+  .etiket-hata { @apply bg-hata-zemin text-hata; }
+
+  .form { @apply flex flex-col items-start gap-4; }
   .form-satir { @apply flex flex-wrap items-center gap-2; }
-  .form label { @apply flex w-full flex-col gap-1 text-sm; }
+  .form label { @apply flex w-full flex-col gap-1.5 text-sm font-medium; }
   input, textarea, select {
-    @apply rounded border border-cizgi bg-background px-2 py-1.5 text-sm;
+    @apply min-w-0 rounded-lg border border-cizgi bg-yuzey px-3 py-2 text-sm font-normal;
   }
-  .dugme, .dugme-tehlikeli {
-    @apply cursor-pointer rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50;
+  input[type="file"] {
+    @apply w-full border-dashed text-soluk file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-vurgu-zemin file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-vurgu;
   }
-  .dugme { @apply bg-vurgu text-white; }
-  .dugme-tehlikeli { @apply border border-hata text-hata; }
-  .mesaj-hata { @apply text-sm text-hata; }
-  .mesaj-basari { @apply text-sm text-basari; }
+
+  .dugme, .dugme-ikincil, .dugme-tehlikeli {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-default disabled:opacity-50;
+  }
+  .dugme { background: #2446b8; @apply text-white hover:bg-[#1b3796]; }
+  .dugme-ikincil { @apply border border-cizgi bg-yuzey hover:bg-zemin; }
+  .dugme-tehlikeli { @apply px-3 py-1.5 text-hata hover:bg-hata-zemin; }
+
+  .mesaj-hata { @apply rounded-lg bg-hata-zemin px-3 py-2 text-sm text-hata; }
+  .mesaj-basari { @apply rounded-lg bg-basari-zemin px-3 py-2 text-sm text-basari; }
+
   .tablo { @apply w-full border-collapse text-left text-sm; }
-  .tablo th { @apply border-b border-cizgi py-2 pr-4 font-medium text-soluk; }
-  .tablo td { @apply border-b border-cizgi py-2 pr-4 align-top; }
+  .tablo th { @apply border-b border-cizgi px-5 py-2.5 text-xs font-medium whitespace-nowrap text-soluk; }
+  .tablo td { @apply border-b border-cizgi px-5 py-3 align-middle; }
+  .tablo tbody tr:last-child td { @apply border-b-0; }
+
+  /* Açılır panel: öğretmen ve yönetici araçları */
+  .panel > summary {
+    @apply flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-semibold;
+  }
+  .panel > summary::-webkit-details-marker { display: none; }
+  .panel > summary::after { content: "+"; @apply text-xl leading-none font-normal text-soluk; }
+  .panel[open] > summary::after { content: "–"; }
 }

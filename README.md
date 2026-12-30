@@ -10,6 +10,8 @@ yönetici rollerini içeren ders yönetim sistemi: Next.js arayüzü, Supabase
    tamamını çalıştırın. Beş uygulama tablosunu **içindeki verilerle birlikte
    silip** yeniden oluşturur. Önceden kalan nesneleri görmek için önce salt
    okunur `supabase/kontrol.sql` çalıştırılabilir.
+   Ardından `supabase/materyaller.sql` dosyasını çalıştırın (haftalık ders
+   materyalleri; veri silmez).
 2. **E-posta doğrulama:** Authentication > Sign In / Providers > Email altında
    "Confirm email" kapatılırsa hesap açan kişi hemen giriş yapar. Açık kalırsa
    önce e-postadaki bağlantıya tıklanmalıdır.
@@ -28,6 +30,7 @@ yönetici rollerini içeren ders yönetim sistemi: Next.js arayüzü, Supabase
 | `dersler` | PK `id`, FK `(ogretmen_id, ogretmen_rol)` → `kullanicilar (id, rol)` | Öğretmen zorunlu ve gerçekten öğretmen rolünde |
 | `kayitlar` | PK `(ogrenci_id, ders_id)` | Aynı derse tek kayıt |
 | `odevler` | PK `id`, FK `ders_id` | Başlık ve son teslim boş olamaz |
+| `ders_materyalleri` | PK `id`, FK `ders_id` | Hafta 1–16; dosya yolu zorunlu ve dersin klasöründe |
 | `teslimler` | PK `id`, UNIQUE `(odev_id, ogrenci_id)` | Tek teslim; puan boş başlar, 0–100 arası |
 
 Tasarım kararları:
@@ -51,5 +54,8 @@ Yetkiler arayüzde değil veritabanında denetlenir:
 - Dosyalar `teslimler` adlı private bucket'ta `<öğrenci>/<ödev>/<dosya>`
   yolunda durur; `storage.objects` politikalarıyla korunur ve kısa süreli
   imzalı adresle açılır.
+- Haftalık slaytlar `materyaller` adlı ayrı bir private bucket'ta
+  `<ders>/<dosya>` yolundadır. Dersin öğretmeni yükler ve siler; kayıtlı
+  öğrenciler ve yönetici görür.
 - `odev_teslim_ogrencileri` fonksiyonu, kaydı silinmiş öğrencinin adını
   yalnızca teslimin ait olduğu dersin öğretmenine ve yöneticiye verir.
