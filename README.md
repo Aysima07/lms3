@@ -13,8 +13,9 @@ yönetici rollerini içeren ders yönetim sistemi: Next.js arayüzü, Supabase
 2. **E-posta doğrulama:** Authentication > Sign In / Providers > Email altında
    "Confirm email" kapatılırsa hesap açan kişi hemen giriş yapar. Açık kalırsa
    önce e-postadaki bağlantıya tıklanmalıdır.
-3. **Ortam değişkenleri:** `.env.example` dosyasını `.env.local` adıyla
-   kopyalayıp doldurun. Aynı iki değişkeni Vercel'de de tanımlayın.
+3. **Ortam değişkenleri:** Proje adresi ve yayımlanabilir anahtar `.env`
+   dosyasından okunur; ek ayar gerekmez. Başka bir Supabase projesi için
+   değerleri `.env.local` dosyasında veya Vercel'de tanımlayın.
 4. **Çalıştırma:** `npm install`, ardından `npm run dev`.
 5. **İlk yönetici:** Uygulamadan hesap açın, `supabase/ilk-yonetici.sql`
    içindeki e-postayı değiştirip SQL Editor'da çalıştırın.
